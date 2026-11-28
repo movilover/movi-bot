@@ -5145,7 +5145,7 @@ async function completeTaskReward(task, extra){
     return true;
   }catch(e){
     if(extra && e && e.code === 'permission-denied'){
-      toast('⏳ ল্যান্ডিং পেজে পুরো সময় থাকতে হবে। কাউন্টডাউন শেষ করে কোড পেয়ে আবার সাবমিট করুন।');
+      toast('⏳ ১০ সেকেন্ড পূর্ণ হয়নি। আবার টাস্কটি ওপেন করে অপেক্ষা করুন।');
     } else {
       toast('⚠️ টাস্কটি এর আগেই সম্পন্ন হয়েছে অথবা সমস্যা হয়েছে।');
     }
@@ -5723,6 +5723,7 @@ function earlyPopup(rem){
   document.getElementById('ml-early-msg').innerHTML = `দুঃখিত, আপনি ${TASK_WAIT_SEC} সেকেন্ড সম্পূর্ণ না করে চলে এসেছেন।<br>আরো <b>${rem}</b> সেকেন্ড দেখার প্রয়োজন ছিল।<br>আবার টাস্কটি ওপেন করুন।`;
   pop.classList.add('open');
 }
+window.mlEarlyPopup = earlyPopup;
 
 /* ---- Banners (admin → settings/homeBanners) ---- */
 let bnTimer=null;
@@ -5812,6 +5813,39 @@ runBotTaskStep = async function(v, stepNum, total){
   openExternal(url);
 };
 })();
+/* ===================== MICRO TASK: direct link, no landing page (10s) ===================== */
+(function(){
+const WAIT = 10;
+let active = null;
+startTaskFlow = async function(taskId){
+  const task = STATE.tasks.find(t=>t.id===taskId);
+  if(!task) return;
+  if(isTaskDone(task)){ toast('✅ এই টাস্কটি ইতিমধ্যে সম্পন্ন করেছেন।'); return; }
+  if(!STATE.userId){ toast('⚠️ একটু অপেক্ষা করে আবার চেষ্টা করুন।'); return; }
+  const sid = STATE.userId + '_' + task.id, code = randomCode6();
+  try{
+    await window._setDoc(window._doc(window._db,'task_sessions',sid), { userId: STATE.userId, taskId: task.id, code, startedAt: window._serverTimestamp() });
+  }catch(e){ toast('⚠️ টাস্ক শুরু করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।'); return; }
+  if(active){ try{ active.stop(); }catch(e){} active = null; }
+  const url = task.link || DIRECT_LINK_POOL[nextPoolIndex(task.id, 1)]; bumpPoolRotation();
+  let hiddenAt = 0, finished = false;
+  function stop(){ finished = true; document.removeEventListener('visibilitychange', onVis); if(active && active.id===taskId) active = null; }
+  function onVis(){
+    if(finished) return;
+    if(document.hidden){ if(!hiddenAt) hiddenAt = Date.now(); return; }
+    if(!hiddenAt) return;
+    const stayed = (Date.now() - hiddenAt) / 1000; hiddenAt = 0;
+    stop();
+    if(stayed >= WAIT){ completeTaskReward(task, { code, sessionId: sid }); }
+    else if(window.mlEarlyPopup){ window.mlEarlyPopup(Math.max(1, Math.ceil(WAIT - stayed))); }
+  }
+  document.addEventListener('visibilitychange', onVis);
+  active = { id: taskId, stop };
+  STATE.currentTask = task;
+  openExternal(url);
+};
+})();
+
 
 </script>
 <style id="dmca-v1">
