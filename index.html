@@ -2161,7 +2161,7 @@ const PROMO_POST = {
   btnLabel: 'Open',
 };
 
-const UNLOCK_WINDOW_MS = 3*60*1000; // 3 minutes — after this the video re-locks and a new ad is required. Kept exactly as requested.
+const UNLOCK_WINDOW_MS = 5*60*1000; // 3 minutes — after this the video re-locks and a new ad is required. Kept exactly as requested.
 /* ---- Unlock window per video ----
    Normal videos: UNLOCK_WINDOW_MS (3 min). "Bachelor Point — Season 5" videos: 2 hours.
    While the player is open the countdown is held (see checkExpiries); it only runs while the player is closed. */
@@ -4063,7 +4063,7 @@ function finishUnlock(quiet){
     unlockSnd();
     document.getElementById('tcp-icon').textContent = '🎟️';
     document.getElementById('tcp-title').textContent = 'আনলক সম্পন্ন!';
-    document.getElementById('tcp-sub').textContent = (unlockWindowFor(v) >= LONG_UNLOCK_MS ? '২ ঘণ্টার' : '৩ মিনিটের') + ' জন্য খোলা থাকবে — উপভোগ করুন।';
+    document.getElementById('tcp-sub').textContent = (unlockWindowFor(v) >= LONG_UNLOCK_MS ? '২ ঘণ্টার' : '৫ মিনিটের') + ' জন্য খোলা থাকবে — উপভোগ করুন।';
     document.getElementById('task-complete-popup').classList.add('open');
     setTimeout(()=>{ document.getElementById('task-complete-popup').classList.remove('open'); },1300);
   }
@@ -5589,6 +5589,158 @@ askBotWriteAccess();
     hideSplash();
   }catch(e){ console.error('cache', e); }
 })();
+/* ===================== HOME / VIDEO / TASK REDESIGN (v2) ===================== */
+(function(){
+const TASK_WAIT_SEC = 10;
+/* ---- CSS ---- */
+const st = document.createElement('style');
+st.textContent = `
+#page-home.mode-all .only-all{display:none!important}
+#ml-banner{margin:10px 12px 4px;position:relative;border-radius:16px;overflow:hidden;display:none}
+#ml-banner.has{display:block}
+#ml-bn-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#ml-bn-track::-webkit-scrollbar{display:none}
+.ml-bn-slide{flex:0 0 100%;scroll-snap-align:center;aspect-ratio:16/7;background:var(--surface-2,#eee)}
+.ml-bn-slide img{width:100%;height:100%;object-fit:cover;display:block}
+#ml-bn-dots{position:absolute;bottom:7px;left:0;right:0;display:flex;justify-content:center;gap:5px}
+#ml-bn-dots i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.55);transition:.25s}
+#ml-bn-dots i.on{width:16px;background:#fff}
+#video-grid{display:flex!important;flex-direction:column;gap:14px;padding:10px 12px 90px}
+.mv-card{background:var(--surface);border:1.5px solid #29d3ff;border-radius:14px;padding:10px;box-shadow:0 4px 16px rgba(41,211,255,.15);cursor:pointer;position:relative;animation:fadeIn .3s}
+.mv-thumb{position:relative;width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,#dfe3e8,#c9ced6);display:flex;align-items:center;justify-content:center;font-size:38px}
+.mv-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mv-lock{position:absolute;right:8px;top:8px;background:rgba(0,0,0,.6);color:#fff;border-radius:20px;padding:3px 9px;font-size:11px;display:flex;align-items:center;gap:3px;font-weight:700}
+.mv-lock .material-icons-round{font-size:14px}
+.mv-lock.ok{background:rgba(22,163,74,.9)}
+.mv-title{font-weight:700;font-size:15.5px;margin:10px 2px 6px;color:var(--text);line-height:1.35}
+.mv-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;color:var(--text-muted);font-weight:600;padding:0 2px}
+.mv-meta .material-icons-round{font-size:14px;vertical-align:-3px;margin-right:3px}
+.mv-chip{border:1px solid #f3a6ad;background:#ffeef0;color:#d4162d;border-radius:20px;padding:2px 11px;font-weight:700;font-size:11.5px}
+.mv-play{margin-top:10px;width:100%;padding:11px;border:none;border-radius:12px;background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;gap:5px}
+.mv-exp{font-size:11.5px;color:#16a34a;font-weight:700;margin:8px 2px 0}
+.mv-bar{height:4px;background:rgba(0,0,0,.08);border-radius:3px;margin-top:5px;overflow:hidden}
+.mv-bar i{display:block;height:100%;background:#16a34a}
+.tk-back{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--text);padding:6px 10px;border-radius:10px;background:var(--surface-2,rgba(0,0,0,.05));margin-bottom:10px}
+.tk-note{border-left:4px solid #e11d2e;padding:9px 10px;font-size:13px;font-weight:600;color:var(--text);display:flex;gap:6px;align-items:center;margin:10px 0}
+.tk-row{display:flex;align-items:center;gap:10px;padding:12px;border:1.5px solid #e11d2e55;border-radius:14px;margin-bottom:10px;background:var(--surface)}
+.tk-row b{font-size:15px;color:var(--text)}.tk-row small{display:block;color:var(--text-muted);font-size:11.5px;margin-top:2px}
+.tk-ic{width:24px;height:24px;border-radius:50%;background:#374151;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.tk-ic .material-icons-round{font-size:16px}
+.tk-row.done .tk-ic{background:#16a34a}
+.tk-btn{margin-left:auto;border:none;background:#e11d2e;color:#fff;font-weight:800;border-radius:9px;padding:10px 20px;font-size:13px;letter-spacing:.4px}
+.tk-btn:disabled{background:#9ca3af;opacity:.7}
+.tk-row.done .tk-btn{background:rgba(22,163,74,.14);color:#16a34a}
+.tk-play{width:100%;padding:14px;border:none;border-radius:12px;font-weight:800;font-size:14px;background:#16a34a;color:#fff;display:flex;gap:6px;align-items:center;justify-content:center}
+.tk-play:disabled{background:rgba(22,163,74,.18);color:rgba(22,163,74,.6)}
+#ml-early{display:none;position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.55);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:24px}
+#ml-early.open{display:flex}
+#ml-early .bx{background:#fffbe6;border:1.5px solid #e11d2e;border-radius:18px;padding:24px 20px;text-align:center;max-width:320px;width:100%;color:#222;font-weight:600;line-height:1.7}
+#ml-early .sad{width:50px;height:50px;border-radius:50%;background:#e11d2e;color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+#ml-early b{color:#e11d2e;font-size:17px}
+#ml-early button{margin-top:14px;border:none;background:linear-gradient(135deg,#ff2d55,#e11d2e);color:#fff;font-weight:800;padding:10px 38px;border-radius:30px}
+`;
+document.head.appendChild(st);
+
+/* ---- DOM: banner + early-return popup ---- */
+const home = document.getElementById('page-home');
+const bn = document.createElement('div'); bn.id='ml-banner';
+bn.innerHTML = '<div id="ml-bn-track"></div><div id="ml-bn-dots"></div>';
+home.insertBefore(bn, home.firstChild);
+const pop = document.createElement('div'); pop.id='ml-early';
+pop.innerHTML = '<div class="bx"><div class="sad">☹</div><div id="ml-early-msg"></div><button onclick="document.getElementById(\'ml-early\').classList.remove(\'open\')">OK</button></div>';
+document.body.appendChild(pop);
+function earlyPopup(rem){
+  document.getElementById('ml-early-msg').innerHTML = `দুঃখিত, আপনি ${TASK_WAIT_SEC} সেকেন্ড সম্পূর্ণ না করে চলে এসেছেন।<br>আরো <b>${rem}</b> সেকেন্ড দেখার প্রয়োজন ছিল।<br>আবার টাস্কটি ওপেন করুন।`;
+  pop.classList.add('open');
+}
+
+/* ---- Banners (admin → settings/homeBanners) ---- */
+let bnTimer=null;
+async function loadBanners(){
+  let d=null; try{ d = await fbGetDoc('settings','homeBanners'); }catch(e){}
+  const items = ((d&&d.items)||[]).filter(x=>x&&x.img);
+  const tr = document.getElementById('ml-bn-track'), dots=document.getElementById('ml-bn-dots');
+  if(!items.length){ bn.classList.remove('has'); return; }
+  bn.classList.add('has');
+  tr.innerHTML = items.map(x=>`<div class="ml-bn-slide" ${x.link?`onclick="openExternal('${escHtml(x.link)}')"`:''}><img src="${escHtml(x.img)}" loading="lazy"/></div>`).join('');
+  dots.innerHTML = items.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('');
+  tr.onscroll = ()=>{ const i=Math.round(tr.scrollLeft/tr.clientWidth); [...dots.children].forEach((e,k)=>e.classList.toggle('on',k===i)); };
+  clearInterval(bnTimer);
+  if(items.length>1) bnTimer=setInterval(()=>{ const n=Math.round(tr.scrollLeft/tr.clientWidth)+1; tr.scrollTo({left:(n>=items.length?0:n)*tr.clientWidth,behavior:'smooth'}); },4000);
+}
+setTimeout(loadBanners,900); setTimeout(loadBanners,4000);
+
+/* ---- Video list: newest first, big cards ---- */
+const toMs = v => (v&&v.createdAt&&v.createdAt.seconds)? v.createdAt.seconds*1000 : (+(v&&v.createdAt)||0);
+const _core = renderVideosCore;
+renderVideosCore = function(vs){ _core((vs||[]).slice().sort((a,b)=>toMs(b)-toMs(a))); };
+buildVideoCard = function(v){
+  const unlocked = STATE.unlocked.includes(v.id), exp = STATE.unlockExpiry[v.id];
+  const remain = exp? Math.max(0,exp-Date.now()):0, pct = exp? Math.max(0,Math.min(100,remain/unlockWindowFor(v)*100)):100;
+  const c = (typeof catOf==='function') ? catOf(v.category) : null;
+  const ms = toMs(v);
+  const dt = ms ? new Date(ms).toLocaleString('en-US',{month:'short',day:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}).replace(',',' -').replace(/(\d{4}) -/,'$1 -').replace(/, (\d{2}:)/,' - $1') : '';
+  const el = document.createElement('div'); el.className='mv-card video-card'; el.dataset.vid=v.id;
+  el.onclick = ()=>openVideoById(v.id);
+  el.innerHTML = `
+    <div class="mv-thumb">${v.thumbnail?`<img src="${escHtml(v.thumbnail)}" loading="lazy" onerror="this.style.display='none'"/>`:'🎬'}
+      <div class="mv-lock ${unlocked?'ok':''}"><span class="material-icons-round">${unlocked?'lock_open':'lock'}</span>${unlocked?'Unlocked':'Locked'}</div></div>
+    <div class="mv-title">${escHtml(v.title||'ভিডিও')}</div>
+    <div class="mv-meta"><span><span class="material-icons-round">schedule</span>${dt}</span>${c&&c.label?`<span class="mv-chip">${escHtml(c.label)}</span>`:''}</div>
+    ${unlocked?`<div class="mv-exp">মেয়াদ শেষ <b class="expiry-countdown" data-vid="${v.id}">${fmtRemain(remain)}</b> এ</div><div class="mv-bar"><i class="expiry-bar-fill" data-vid="${v.id}" style="width:${pct}%"></i></div>
+    <button class="mv-play" onclick="event.stopPropagation();openWatchNow('${v.id}')"><span class="material-icons-round">play_arrow</span>Play</button>`:''}`;
+  return el;
+};
+
+/* ---- Video page: Task 1 / Task 2 (VISIT) ---- */
+const _rup = renderUnlockPage;
+renderUnlockPage = function(){
+  _rup();
+  const v = findVideo(STATE.upId); if(!v) return;
+  const req = adsReq(v), done = Math.min(getTaskStep(v.id), req), waiting = !!STATE.botWait[v.id];
+  const sig = ['tk',v.id,done,req,waiting].join('|'); if(STATE._tkSig===sig && document.querySelector('#up-steps .tk-row')) return; STATE._tkSig=sig;
+  document.getElementById('up-head').innerHTML = `<div class="tk-back" onclick="closeUnlockPage()"><span class="material-icons-round">arrow_back</span>Back</div>
+    <div class="tk-note"><span class="material-icons-round" style="color:#e11d2e">lock</span>অনলাইনে প্লে করার জন্য নিচের এড দেখে নিন ${bn_(TASK_WAIT_SEC)} সেকেন্ড করে।</div>`;
+  let h=''; for(let i=1;i<=req;i++){
+    const d=i<=done, cur=i===done+1;
+    h+=`<div class="tk-row ${d?'done':''}"><div class="tk-ic"><span class="material-icons-round">${d?'check':'lock'}</span></div>
+      <div><b>Task ${i}</b><small>${d?'সম্পন্ন হয়েছে':`ভিজিট করে ${bn_(TASK_WAIT_SEC)} সেকেন্ড অপেক্ষা করুন`}</small></div>
+      <button class="tk-btn" ${d||!cur?'disabled':''} onclick="event.stopPropagation();startUnlockFromCard('${v.id}')">${d?'DONE':'VISIT'}</button></div>`;
+  }
+  document.getElementById('up-steps').innerHTML = h;
+  document.getElementById('up-action').innerHTML = `<button class="tk-play" disabled><span class="material-icons-round">play_arrow</span>অনলাইনে প্লে করুন</button>`;
+};
+function bn_(n){ try{ return bn_fn(n); }catch(e){ return n; } }
+const bn_fn = window.bn || (n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]));
+
+/* ---- Direct link step: no landing page, 10s away from the site ---- */
+runBotTaskStep = async function(v, stepNum, total){
+  if(STATE.botWait[v.id]) return;
+  const url = DIRECT_LINK_POOL[nextPoolIndex(v.id, stepNum)]; bumpPoolRotation();
+  let hiddenAt = 0, finished = false;
+  function stop(){ document.removeEventListener('visibilitychange', onVis); }
+  function onVis(){
+    if(finished) return;
+    if(document.hidden){ if(!hiddenAt) hiddenAt = Date.now(); return; }
+    if(!hiddenAt) return;
+    const stayed = (Date.now()-hiddenAt)/1000; hiddenAt = 0; finished = true; stop();
+    delete STATE.botWait[v.id];
+    if(stayed >= TASK_WAIT_SEC){
+      if(getTaskStep(v.id) !== stepNum-1){ renderVideos(STATE.filteredVideos); return; }
+      STATE.currentVideo = v; STATE.taskAdsRequired = total; onSingleAdWatched();
+    } else {
+      renderVideos(STATE.filteredVideos);
+      earlyPopup(Math.max(1, Math.ceil(TASK_WAIT_SEC - stayed)));
+    }
+  }
+  document.addEventListener('visibilitychange', onVis);
+  STATE.botWait[v.id] = { url, stop: ()=>{ finished=true; stop(); } };
+  STATE.currentVideo = v;
+  renderVideos(STATE.filteredVideos);
+  openExternal(url);
+};
+})();
+
 </script>
 <style id="dmca-v1">
 .legal-foot{text-align:center;padding:22px 16px 10px;margin-top:6px}
