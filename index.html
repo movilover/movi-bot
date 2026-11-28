@@ -5639,6 +5639,45 @@ st.textContent = `
 #ml-early b{color:#e11d2e;font-size:17px}
 #ml-early button{margin-top:14px;border:none;background:linear-gradient(135deg,#ff2d55,#e11d2e);color:#fff;font-weight:800;padding:10px 38px;border-radius:30px}
 `;
+st.textContent += `
+/* ---- compact video cards ---- */
+#video-grid{gap:10px!important;padding:8px 12px 90px!important}
+.mv-card{display:flex;gap:11px;padding:8px!important;border-radius:14px!important;align-items:stretch}
+.mv-thumb{flex:0 0 41%;width:41%;aspect-ratio:16/10!important;border-radius:10px!important;font-size:26px}
+.mv-lock{right:5px!important;top:5px!important;padding:2px 7px!important;font-size:9.5px!important}
+.mv-lock .material-icons-round{font-size:12px!important}
+.mv-info{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:4px}
+.mv-title{margin:0!important;font-size:13.5px!important;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mv-meta{font-size:10.5px!important;padding:0!important;justify-content:flex-start!important}
+.mv-meta .material-icons-round{font-size:12px!important;margin-right:2px!important}
+.mv-foot{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.mv-chip{font-size:10.5px!important;padding:1px 9px!important;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-exp{font-size:10.5px!important;margin:0!important}
+.mv-bar{margin-top:3px!important}
+.mv-play{margin:0!important;width:auto!important;padding:5px 13px!important;font-size:12px!important;border-radius:9px!important;gap:2px}
+.mv-play .material-icons-round{font-size:16px}
+/* ---- slim category thumbnails ---- */
+.cat-tiles{margin:8px 12px 0!important;padding:2px 0 4px!important;background:none!important;border:none!important;box-shadow:none!important;gap:12px!important;border-radius:0!important}
+.cat-tile{flex:0 0 auto!important;min-width:0!important;max-width:none!important;width:58px!important;padding:0!important;gap:5px!important;background:none!important;border:none!important;box-shadow:none!important;border-radius:0!important}
+.cat-tile .ct-ico{width:50px!important;height:50px!important;border-radius:50%!important;border:2px solid rgba(255,255,255,.14)!important;font-size:20px!important}
+.cat-tile .ct-ico svg{width:20px!important;height:20px!important}
+.cat-tile .ct-name{font-size:10.5px!important;min-height:0!important;-webkit-line-clamp:1!important;white-space:nowrap;text-overflow:ellipsis}
+.cat-tile.active,.cat-tile.active .ct-ico{box-shadow:none!important}
+.cat-tile.active{background:none!important}
+.cat-tile.active .ct-ico{border-color:#f2b830!important;background:rgba(242,184,48,.15)!important;box-shadow:0 0 0 2px rgba(242,184,48,.25)!important}
+.cat-tile.active .ct-name{color:#f2b830!important;font-weight:700!important}
+.cat-tile.sk-tile{width:50px!important;height:62px}
+/* ---- compact task section ---- */
+#up-head.up-head,.up-head{display:block!important;margin-bottom:10px!important}
+.up-steps{display:block!important;margin-bottom:12px!important}
+.tk-note{font-size:12px!important;margin:0 0 10px!important;padding:6px 9px!important;gap:6px!important;line-height:1.45}
+.tk-note .material-icons-round{font-size:17px}
+.tk-row{padding:9px 11px!important;border-radius:12px!important;margin-bottom:8px!important;gap:9px!important}
+.tk-ic{width:22px!important;height:22px!important}.tk-ic .material-icons-round{font-size:14px!important}
+.tk-row b{font-size:13.5px!important}.tk-row small{font-size:11px!important}
+.tk-btn{padding:7px 16px!important;font-size:11.5px!important;border-radius:8px!important;min-width:68px}
+.tk-play{padding:11px!important;font-size:13px!important;border-radius:11px!important}
+`;
 document.head.appendChild(st);
 
 /* ---- DOM: banner + early-return popup ---- */
@@ -5679,16 +5718,19 @@ buildVideoCard = function(v){
   const remain = exp? Math.max(0,exp-Date.now()):0, pct = exp? Math.max(0,Math.min(100,remain/unlockWindowFor(v)*100)):100;
   const c = (typeof catOf==='function') ? catOf(v.category) : null;
   const ms = toMs(v);
-  const dt = ms ? new Date(ms).toLocaleString('en-US',{month:'short',day:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}).replace(',',' -').replace(/(\d{4}) -/,'$1 -').replace(/, (\d{2}:)/,' - $1') : '';
+  const dt = ms ? new Date(ms).toLocaleString('en-US',{month:'short',day:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}).replace(', ',' ').replace(/(\d{4}),? /,'$1 - ') : '';
   const el = document.createElement('div'); el.className='mv-card video-card'; el.dataset.vid=v.id;
   el.onclick = ()=>openVideoById(v.id);
   el.innerHTML = `
     <div class="mv-thumb">${v.thumbnail?`<img src="${escHtml(v.thumbnail)}" loading="lazy" onerror="this.style.display='none'"/>`:'🎬'}
-      <div class="mv-lock ${unlocked?'ok':''}"><span class="material-icons-round">${unlocked?'lock_open':'lock'}</span>${unlocked?'Unlocked':'Locked'}</div></div>
-    <div class="mv-title">${escHtml(v.title||'ভিডিও')}</div>
-    <div class="mv-meta"><span><span class="material-icons-round">schedule</span>${dt}</span>${c&&c.label?`<span class="mv-chip">${escHtml(c.label)}</span>`:''}</div>
-    ${unlocked?`<div class="mv-exp">মেয়াদ শেষ <b class="expiry-countdown" data-vid="${v.id}">${fmtRemain(remain)}</b> এ</div><div class="mv-bar"><i class="expiry-bar-fill" data-vid="${v.id}" style="width:${pct}%"></i></div>
-    <button class="mv-play" onclick="event.stopPropagation();openWatchNow('${v.id}')"><span class="material-icons-round">play_arrow</span>Play</button>`:''}`;
+      <div class="mv-lock ${unlocked?'ok':''}"><span class="material-icons-round">${unlocked?'lock_open':'lock'}</span>${unlocked?'Open':'Locked'}</div></div>
+    <div class="mv-info">
+      <div class="mv-title">${escHtml(v.title||'ভিডিও')}</div>
+      <div class="mv-meta"><span><span class="material-icons-round">schedule</span>${dt}</span></div>
+      ${unlocked?`<div><div class="mv-exp">মেয়াদ শেষ <b class="expiry-countdown" data-vid="${v.id}">${fmtRemain(remain)}</b> এ</div><div class="mv-bar"><i class="expiry-bar-fill" data-vid="${v.id}" style="width:${pct}%"></i></div></div>`:''}
+      <div class="mv-foot">${c&&c.label?`<span class="mv-chip">${escHtml(c.label)}</span>`:'<span></span>'}
+        ${unlocked?`<button class="mv-play" onclick="event.stopPropagation();openWatchNow('${v.id}')"><span class="material-icons-round">play_arrow</span>Play</button>`:''}</div>
+    </div>`;
   return el;
 };
 
@@ -5699,8 +5741,7 @@ renderUnlockPage = function(){
   const v = findVideo(STATE.upId); if(!v) return;
   const req = adsReq(v), done = Math.min(getTaskStep(v.id), req), waiting = !!STATE.botWait[v.id];
   const sig = ['tk',v.id,done,req,waiting].join('|'); if(STATE._tkSig===sig && document.querySelector('#up-steps .tk-row')) return; STATE._tkSig=sig;
-  document.getElementById('up-head').innerHTML = `<div class="tk-back" onclick="closeUnlockPage()"><span class="material-icons-round">arrow_back</span>Back</div>
-    <div class="tk-note"><span class="material-icons-round" style="color:#e11d2e">lock</span>অনলাইনে প্লে করার জন্য নিচের এড দেখে নিন ${bn_(TASK_WAIT_SEC)} সেকেন্ড করে।</div>`;
+  document.getElementById('up-head').innerHTML = `<div class="tk-note"><span class="material-icons-round" style="color:#e11d2e">lock</span>অনলাইনে প্লে করার জন্য নিচের এড দেখে নিন ${bn_(TASK_WAIT_SEC)} সেকেন্ড করে।</div>`;
   let h=''; for(let i=1;i<=req;i++){
     const d=i<=done, cur=i===done+1;
     h+=`<div class="tk-row ${d?'done':''}"><div class="tk-ic"><span class="material-icons-round">${d?'check':'lock'}</span></div>
