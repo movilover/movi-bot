@@ -5708,6 +5708,18 @@ st.textContent += `
 #page-home .cat-tile .ct-ico{width:38px!important;height:38px!important;border-radius:50%!important;font-size:17px!important}
 #page-home .cat-tile .ct-ico svg{width:17px!important;height:17px!important}
 #page-home .cat-tile .ct-name{font-size:9px!important;line-height:1.2!important}
+
+/* ---- v5: smaller cards + bigger banner on top ---- */
+#page-home #video-grid{gap:9px!important}
+#page-home #video-grid .mv-thumb{aspect-ratio:21/9!important}
+#page-home #video-grid .mv-info{position:relative;padding:6px 11px 7px!important;gap:2px!important}
+#page-home #video-grid .mv-title{font-size:13px!important}
+#page-home #video-grid .mv-meta{font-size:10px!important}
+#page-home #video-grid .mv-card:not(.unl) .mv-foot{position:absolute;right:10px;bottom:7px;margin:0}
+#page-home #video-grid .mv-card:not(.unl) .mv-meta{padding-right:96px!important}
+#page-home #video-grid .mv-lock{top:6px!important;right:6px!important;font-size:9.5px!important;padding:2px 8px!important}
+#ml-banner{margin:10px 14px 2px!important;border-radius:16px!important;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+#ml-banner .ml-bn-slide{aspect-ratio:16/7!important}
 `;
 document.head.appendChild(st);
 
@@ -5739,7 +5751,7 @@ async function loadBanners(){
   clearInterval(bnTimer);
   if(items.length>1) bnTimer=setInterval(()=>{ const n=Math.round(tr.scrollLeft/tr.clientWidth)+1; tr.scrollTo({left:(n>=items.length?0:n)*tr.clientWidth,behavior:'smooth'}); },4000);
 }
-setTimeout(loadBanners,900); setTimeout(loadBanners,4000);
+[900,3000,6000,10000,16000].forEach(t=>setTimeout(()=>{ if(!bn.classList.contains('has')) loadBanners(); },t));
 
 /* ---- Video list: newest first, big cards ---- */
 const toMs = v => (v&&v.createdAt&&v.createdAt.seconds)? v.createdAt.seconds*1000 : (+(v&&v.createdAt)||0);
@@ -5751,7 +5763,7 @@ buildVideoCard = function(v){
   const c = (typeof catOf==='function') ? catOf(v.category) : null;
   const ms = toMs(v);
   const dt = ms ? new Date(ms).toLocaleString('en-US',{month:'short',day:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}).replace(', ',' ').replace(/(\d{4}),? /,'$1 - ') : '';
-  const el = document.createElement('div'); el.className='mv-card video-card'; el.dataset.vid=v.id;
+  const el = document.createElement('div'); el.className='mv-card video-card'+(unlocked?' unl':''); el.dataset.vid=v.id;
   el.onclick = ()=>openVideoById(v.id);
   el.innerHTML = `
     <div class="mv-thumb">${v.thumbnail?`<img src="${escHtml(v.thumbnail)}" loading="lazy" onerror="this.style.display='none'"/>`:'🎬'}
@@ -5789,7 +5801,13 @@ const bn_fn = window.bn || (n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬
 /* ---- Direct link step: no landing page, 10s away from the site ---- */
 runBotTaskStep = async function(v, stepNum, total){
   if(STATE.botWait[v.id]) return;
-  const url = DIRECT_LINK_POOL[nextPoolIndex(v.id, stepNum)]; bumpPoolRotation();
+  let url = null;
+  try{
+    const set = v.directLinkSets && v.directLinkSets[String(stepNum)];
+    if(Array.isArray(set) && set.length){ const c = set[Math.floor(Math.random()*set.length)]; if(c && /^https?:\/\//i.test(c.url)) url = c.url; }
+    if(!url && v.directLinks && /^https?:\/\//i.test(v.directLinks[String(stepNum)]||'')) url = v.directLinks[String(stepNum)];
+  }catch(e){}
+  if(!url){ url = DIRECT_LINK_POOL[nextPoolIndex(v.id, stepNum)]; bumpPoolRotation(); }
   let hiddenAt = 0, finished = false;
   function stop(){ document.removeEventListener('visibilitychange', onVis); }
   function onVis(){
