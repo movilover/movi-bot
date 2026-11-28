@@ -5677,6 +5677,37 @@ st.textContent += `
 .tk-row b{font-size:13.5px!important}.tk-row small{font-size:11px!important}
 .tk-btn{padding:7px 16px!important;font-size:11.5px!important;border-radius:8px!important;min-width:68px}
 .tk-play{padding:11px!important;font-size:13px!important;border-radius:11px!important}
+
+/* ---- v3: big thumb inside box + slim category tiles (beats #page-home rules) ---- */
+#page-home .mv-card{display:block!important;padding:8px!important}
+#page-home .mv-thumb{width:100%!important;flex:none!important;aspect-ratio:2/1!important;border-radius:10px!important}
+#page-home .mv-thumb img{width:100%!important;height:100%!important;object-fit:cover!important}
+#page-home .mv-info{margin-top:9px;gap:6px!important}
+#page-home .mv-title{font-size:14px!important}
+#page-home .mv-lock{right:8px!important;top:8px!important;font-size:10.5px!important;padding:3px 9px!important}
+#page-home .cat-tiles{padding:4px 2px 2px!important;gap:10px!important;margin-top:6px!important}
+#page-home .cat-tile{flex:0 0 56px!important;min-width:56px!important;max-width:56px!important;gap:4px!important}
+#page-home .cat-tile .ct-ico{width:46px!important;height:46px!important;border-radius:50%!important;margin:0 auto}
+#page-home .cat-tile .ct-ico svg{width:20px!important;height:20px!important}
+#page-home .cat-tile .ct-name{font-size:10px!important;min-height:0!important;-webkit-line-clamp:1!important;text-align:center}
+#page-home .cat-tile.active .ct-ico{box-shadow:0 0 0 2px rgba(242,184,48,.22)!important}
+
+/* ---- v4: full-bleed thumbnail + slim white title strip, smaller categories ---- */
+#page-home #video-grid .mv-card{display:block!important;padding:0!important;overflow:hidden!important;border-radius:14px!important;gap:0!important}
+#page-home #video-grid .mv-thumb{width:100%!important;flex:none!important;aspect-ratio:15/8!important;border-radius:0!important;margin:0!important}
+#page-home #video-grid .mv-info{display:flex!important;flex-direction:column!important;margin:0!important;padding:7px 12px 8px!important;gap:3px!important;background:#fff!important;border-top:2px solid #f2b830}
+#page-home #video-grid .mv-title{color:#111827!important;font-size:13.5px!important;font-weight:700!important;-webkit-line-clamp:1!important}
+#page-home #video-grid .mv-meta{color:#6b7280!important;font-size:10.5px!important}
+#page-home #video-grid .mv-exp{color:#15803d!important}
+#page-home #video-grid .mv-bar{background:rgba(0,0,0,.1)!important}
+#page-home #video-grid .mv-foot{margin-top:1px}
+#page-home #video-grid .mv-chip{font-size:10px!important;padding:1px 8px!important}
+#page-home #video-grid .mv-play{padding:4px 12px!important;font-size:11.5px!important}
+#page-home .cat-tiles{padding:2px 2px 0!important;gap:8px!important;margin-top:4px!important}
+#page-home .cat-tile{flex:0 0 46px!important;min-width:46px!important;max-width:46px!important;gap:3px!important}
+#page-home .cat-tile .ct-ico{width:38px!important;height:38px!important;border-radius:50%!important;font-size:17px!important}
+#page-home .cat-tile .ct-ico svg{width:17px!important;height:17px!important}
+#page-home .cat-tile .ct-name{font-size:9px!important;line-height:1.2!important}
 `;
 document.head.appendChild(st);
 
