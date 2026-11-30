@@ -5720,6 +5720,21 @@ st.textContent += `
 #page-home #video-grid .mv-lock{top:6px!important;right:6px!important;font-size:9.5px!important;padding:2px 8px!important}
 #ml-banner{margin:10px 14px 2px!important;border-radius:16px!important;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 #ml-banner .ml-bn-slide{aspect-ratio:16/7!important}
+
+/* ---- v6: full thumbnail visible + ultra-slim title strip ---- */
+#page-home #video-grid .mv-thumb{aspect-ratio:16/9!important;background:#000!important}
+#page-home #video-grid .mv-thumb img{object-fit:contain!important;object-position:center!important;background:#000}
+#page-home #video-grid .mv-info{padding:4px 10px 5px!important;gap:0!important;border-top:1px solid #f2b830!important}
+#page-home #video-grid .mv-title{font-size:12.5px!important;line-height:1.3!important;font-weight:700!important}
+#page-home #video-grid .mv-meta{font-size:9.5px!important;line-height:1.3!important}
+#page-home #video-grid .mv-meta .material-icons-round{font-size:11px!important}
+#page-home #video-grid .mv-card:not(.unl) .mv-foot{bottom:4px!important;right:9px!important}
+#page-home #video-grid .mv-chip{font-size:9px!important;padding:0 7px!important;line-height:1.5}
+#page-home #video-grid .mv-card:not(.unl) .mv-meta{padding-right:90px!important}
+#page-home #video-grid .mv-lock{font-size:9px!important;padding:2px 7px!important}
+#page-home #video-grid .mv-exp{font-size:9.5px!important}
+#page-home #video-grid .mv-play{padding:3px 11px!important;font-size:11px!important}
+#page-home #video-grid .mv-card{border-radius:12px!important}
 `;
 document.head.appendChild(st);
 
