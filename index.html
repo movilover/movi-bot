@@ -5747,6 +5747,11 @@ st.textContent += `
 /* ---- v8: black / white / red theme ---- */
 .header-logo .logo-movi{color:#fff!important;-webkit-text-fill-color:#fff!important}
 .header-logo .logo-lover{background:linear-gradient(90deg,#ff5560,#ff2d3a 55%,#e50914)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;-webkit-text-fill-color:transparent!important;filter:drop-shadow(0 0 10px rgba(255,45,58,.35))!important}
+
+/* ---- player: close (✕) the current part and pick another ---- */
+#pv-close{position:absolute;right:10px;z-index:30;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.62);color:#fff;display:none;align-items:center;justify-content:center;padding:0;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#pv-close .material-icons-round{font-size:20px}
+#part-selector-row{flex-wrap:wrap!important;gap:8px!important}
 `;
 document.head.appendChild(st);
 
@@ -5851,6 +5856,29 @@ runBotTaskStep = async function(v, stepNum, total){
   openExternal(url);
 };
 })();
+/* ===================== PLAYER: ✕ removes the current part, user picks another part ===================== */
+(function(){
+  const modal = document.getElementById('player-modal'); if(!modal) return;
+  const b = document.createElement('button'); b.id='pv-close'; b.type='button'; b.setAttribute('aria-label','ভিডিও সরান');
+  b.innerHTML = '<span class="material-icons-round">close</span>'; modal.appendChild(b);
+  function sync(){
+    const show = !!(STATE.currentParts && STATE.currentParts.length > 1);
+    b.style.display = show ? 'flex' : 'none';
+    if(show){ const h = modal.querySelector('.player-header'); b.style.top = ((h ? h.offsetHeight : 56) + 8) + 'px'; }
+  }
+  b.onclick = function(){
+    window._playerReq = (window._playerReq||0) + 1;           // pending part loads are cancelled
+    stopPlayerMedia();
+    playerMessage('<span class="material-icons-round" style="font-size:38px;opacity:.85;">touch_app</span><span>ভিডিওটি সরানো হয়েছে।<br>নিচ থেকে যে পার্টটি দেখতে চান সেটিতে চাপুন।</span>');
+    document.querySelectorAll('#part-selector-row .part-btn').forEach(x=>x.classList.remove('active'));
+    const t = document.getElementById('player-title-text'); if(t && STATE.currentVideo) t.textContent = STATE.currentVideo.title || 'ভিডিও';
+    b.style.display = 'none';
+  };
+  const _rps = renderPartSelector; renderPartSelector = function(){ const r = _rps.apply(this, arguments); sync(); return r; };
+  const _sw = switchPart; switchPart = function(){ const r = _sw.apply(this, arguments); sync(); return r; };
+  const _cp = closePlayer; closePlayer = function(){ const r = _cp.apply(this, arguments); b.style.display = 'none'; return r; };
+})();
+
 /* ===================== MICRO TASK: direct link, no landing page (10s) ===================== */
 (function(){
 const WAIT = 10;
